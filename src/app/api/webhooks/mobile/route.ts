@@ -184,6 +184,7 @@ export async function GET(req: NextRequest) {
           HorasExtras: String(o.horas),
           HoraInicio: o.horaInicio,
           HoraFin: o.horaFin,
+          Tipo: o.tipo,
           Razon: o.razon,
           TurnoAsociado: o.turnoAsociado,
           Estado: o.estado,
@@ -320,7 +321,6 @@ export async function POST(req: NextRequest) {
           )[0]
         : (await db.insert(overtimeLogs).values(values).returning())[0];
 
-      // Opcional: replicar también a Google Apps Script si está configurado
       if (settings.outboundWebhookUrl) {
         void dispatchOutboundWebhook(settings, "add_extra", p);
       }

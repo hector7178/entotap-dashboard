@@ -49,7 +49,7 @@ const NAV_ITEMS = [
   { id: "shifts", label: "Turnos" },
   { id: "payroll", label: "Nómina" },
   { id: "employees", label: "Personal" },
-  { id: "webhooks", label: "Webhooks" },
+  { id: "webhooks", label: "Opciones" },
 ] as const;
 
 export function EntotapDashboard() {

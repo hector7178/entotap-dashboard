@@ -18,6 +18,7 @@ const updateSettingsSchema = z.object({
   islrPct: z.number().min(0).max(100).optional(),
   webhookSecret: z.string().min(3).optional(),
   outboundWebhookUrl: z.string().optional(),
+  mobileAppDownloadUrl: z.string().optional(),
 });
 
 export async function GET() {

@@ -1,18 +1,18 @@
 # Entotap Control HH — Dashboard Web (Next.js + shadcn/ui + Neon Postgres)
 
-Dashboard administrativo para gestión de personal de mantenimiento, turnos B2 12×12 / Administrativos, registro exacto de horas extras, facturación por Órdenes de Compra (OC), nómina semanal en USD/Bs (Tasa BCV), recibos imprimibles y comunicación bidireccional por **webhooks** con la app Android de Expo (`AppFreddy`).
+Dashboard responsive para gestión de personal de mantenimiento, turnos B2 12×12 / Administrativos, registro exacto de horas extras, facturación por Órdenes de Compra (OC), nómina semanal en USD/Bs (Tasa BCV), recibos imprimibles y comunicación bidireccional por **webhooks** con la app móvil Android de Expo.
 
 ## Stack
 - **Next.js 16 (App Router)** + **TypeScript** + **Tailwind CSS v4**
 - **shadcn/ui** + **Recharts** + **Lucide Icons**
 - **Neon Postgres** (`@neondatabase/serverless`) + **Drizzle ORM**
-- **Webhooks API** (`/api/webhooks/mobile`) con autenticación `x-webhook-secret` / `token`
+- **Webhooks API** (`/api/webhooks/mobile`) con autenticación `x-webhook-secret`
 
 ## Variables de entorno
 ```env
 DATABASE_URL=postgresql://...
 WEBHOOK_SECRET=FREDDY_MANT_2026
-APPS_SCRIPT_WEBHOOK_URL=https://script.google.com/macros/s/.../exec
+MOBILE_APP_DOWNLOAD_URL=
 ```
 
 ## Endpoints Webhook (App Móvil)

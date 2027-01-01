@@ -21,6 +21,7 @@ export const appSettings = pgTable("app_settings", {
   islrPct: doublePrecision("islr_pct").notNull().default(1),
   webhookSecret: text("webhook_secret").notNull().default("FREDDY_MANT_2026"),
   outboundWebhookUrl: text("outbound_webhook_url").notNull().default(""),
+  mobileAppDownloadUrl: text("mobile_app_download_url").notNull().default(""),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

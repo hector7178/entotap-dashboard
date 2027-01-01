@@ -29,8 +29,20 @@ export async function ensureSchema(): Promise<void> {
         islr_pct DOUBLE PRECISION NOT NULL DEFAULT 1,
         webhook_secret TEXT NOT NULL DEFAULT 'FREDDY_MANT_2026',
         outbound_webhook_url TEXT NOT NULL DEFAULT '',
+        mobile_app_download_url TEXT NOT NULL DEFAULT '',
         updated_at TIMESTAMP NOT NULL DEFAULT NOW()
       )
+    `;
+
+    await sql`
+      ALTER TABLE app_settings
+      ADD COLUMN IF NOT EXISTS mobile_app_download_url TEXT NOT NULL DEFAULT ''
+    `;
+
+    await sql`
+      UPDATE app_settings
+      SET outbound_webhook_url = ''
+      WHERE outbound_webhook_url LIKE '%script.google.com%'
     `;
 
     await sql`
@@ -129,13 +141,11 @@ export async function ensureSchema(): Promise<void> {
     `;
 
     const secretFromEnv = process.env.WEBHOOK_SECRET || "FREDDY_MANT_2026";
-    const appsScriptDefault =
-      process.env.APPS_SCRIPT_WEBHOOK_URL ||
-      "https://script.google.com/macros/s/AKfycbzQsjT7QC2Gk4gN9vC2dyJ-ee508B6M-1bN1LdgpZ7itpy4TQ6EEzfBs884YcLBsveh/exec";
+    const mobileApkDefault = process.env.MOBILE_APP_DOWNLOAD_URL || "";
 
     await sql`
-      INSERT INTO app_settings (id, webhook_secret, outbound_webhook_url)
-      VALUES (1, ${secretFromEnv}, ${appsScriptDefault})
+      INSERT INTO app_settings (id, webhook_secret, outbound_webhook_url, mobile_app_download_url)
+      VALUES (1, ${secretFromEnv}, '', ${mobileApkDefault})
       ON CONFLICT (id) DO NOTHING
     `;
   })().catch((err) => {

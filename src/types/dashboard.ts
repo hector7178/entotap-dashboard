@@ -11,6 +11,7 @@ export interface SettingsData {
   islrPct: number;
   webhookSecret: string;
   outboundWebhookUrl: string;
+  mobileAppDownloadUrl: string;
   updatedAt: string;
 }
 
