@@ -130,18 +130,22 @@ export function EmployeesTab({ employees, onRefresh }: EmployeesTabProps) {
 
   return (
     <>
-      <Card className="border-slate-200 bg-white">
+      <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Users className="h-5 w-5 text-slate-700" />
+            <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#14213d]">
+              <Users className="h-5 w-5 text-[#3b71f6]" />
               Catálogo de Personal ({employees.length})
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[#7c8ba6]">
               Nombres normalizados, salarios base semanales, grupos de guardia y saldo de deudas/adelantos
             </CardDescription>
           </div>
-          <Button size="sm" onClick={openNew}>
+          <Button
+            size="sm"
+            className="rounded-full bg-[#3b71f6] px-4 text-white hover:bg-[#2563eb]"
+            onClick={openNew}
+          >
             <Plus className="h-4 w-4" />
             Nuevo Técnico
           </Button>

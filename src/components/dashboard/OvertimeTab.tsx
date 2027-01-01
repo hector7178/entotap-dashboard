@@ -139,24 +139,24 @@ export function OvertimeTab({
   };
 
   return (
-    <Card className="border-slate-200 bg-white">
+    <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-lg font-bold text-slate-900">
+          <CardTitle className="text-lg font-bold text-[#14213d]">
             Registro de Horas Extras, Sáb/Dom y Feriados
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-[#7c8ba6]">
             Reemplaza el conteo manual por colores (contarcolorfreddy) con horas exactas y sincronización desde la app Android
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportCsv}>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={handleExportCsv}>
             <Download className="h-4 w-4" />
             Exportar CSV
           </Button>
           <Button
             size="sm"
-            className="bg-orange-600 text-white hover:bg-orange-700"
+            className="rounded-full bg-[#3b71f6] px-4 text-white hover:bg-[#2563eb]"
             onClick={onOpenNew}
           >
             <Plus className="h-4 w-4" />

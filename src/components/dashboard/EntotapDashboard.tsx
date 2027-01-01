@@ -2,26 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Banknote,
+  Bell,
   CalendarDays,
-  Clock,
+  ChevronDown,
   Database,
-  LayoutDashboard,
+  Download,
+  LayoutGrid,
   Plus,
   RefreshCw,
-  Users,
+  Search,
+  Settings,
+  SlidersHorizontal,
   Webhook,
-  Wrench,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +33,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { OVERTIME_TYPES } from "@/lib/rates";
 import type { DashboardResponse } from "@/types/dashboard";
@@ -50,11 +43,24 @@ import { PayrollTab } from "./PayrollTab";
 import { ShiftsTab } from "./ShiftsTab";
 import { WebhooksTab } from "./WebhooksTab";
 
+const NAV_ITEMS = [
+  { id: "overview", label: "Dashboard" },
+  { id: "overtime", label: "Horas Extras" },
+  { id: "shifts", label: "Turnos" },
+  { id: "payroll", label: "Nómina" },
+  { id: "employees", label: "Personal" },
+  { id: "webhooks", label: "Webhooks" },
+] as const;
+
 export function EntotapDashboard() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState<string>("overview");
+  const [greeting, setGreeting] = useState("Buenos días");
+  const [periodLabel, setPeriodLabel] = useState<"Mensual" | "Quincenal" | "Semanal">("Mensual");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
 
   // Quick Overtime Modal
   const [extraModalOpen, setExtraModalOpen] = useState(false);
@@ -68,7 +74,12 @@ export function EntotapDashboard() {
   const [extraRazon, setExtraRazon] = useState("");
 
   useEffect(() => {
-    setExtraFecha(new Date().toISOString().slice(0, 10));
+    const now = new Date();
+    setExtraFecha(now.toISOString().slice(0, 10));
+    const h = now.getHours();
+    if (h >= 19 || h < 5) setGreeting("Buenas noches");
+    else if (h >= 12) setGreeting("Buenas tardes");
+    else setGreeting("Buenos días");
   }, []);
 
   const fetchDashboard = useCallback(async () => {
@@ -128,186 +139,358 @@ export function EntotapDashboard() {
     }
   };
 
+  const handleDownloadQuickCsv = () => {
+    if (!data?.overtime) return;
+    const headers = [
+      "Fecha",
+      "Tecnico",
+      "Tipo",
+      "Horas",
+      "Razon",
+      "OC",
+      "PagoTecnicoUSD",
+      "FacturableUSD",
+      "Estado",
+    ];
+    const rows = data.overtime.map((r) => [
+      r.fecha,
+      `"${r.empleadoNombre}"`,
+      `"${r.tipo}"`,
+      r.horas,
+      `"${r.razon.replace(/"/g, '""')}"`,
+      r.ordenCompra,
+      r.montoTecnicoUsd,
+      r.montoFacturableUsd,
+      r.estado,
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `entotap_control_hh_${extraFecha || "export"}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const cyclePeriod = () => {
+    setPeriodLabel((prev) =>
+      prev === "Mensual" ? "Quincenal" : prev === "Quincenal" ? "Semanal" : "Mensual"
+    );
+  };
+
+  const pendingCount = data?.kpis?.pendingOvertimeCount ?? 0;
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* TOP BAR */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950 text-white print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-600 text-white shadow-sm">
-              <Wrench className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight sm:text-lg">
-                  {data?.settings?.companyName || "Entotap Control HH"}
-                </h1>
-                <Badge className="bg-slate-800 text-orange-300 hover:bg-slate-800">
-                  Neon Postgres
-                </Badge>
+    <div className="min-h-screen bg-[#eaeff7] px-2.5 py-3 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
+      {/* MAIN ROUNDED APP STAGE (Youcare aesthetic) */}
+      <div className="mx-auto max-w-[1380px] overflow-hidden rounded-[26px] border border-white/80 bg-[#f6f9fe] shadow-[0_24px_70px_rgba(30,58,138,0.08)] sm:rounded-[34px]">
+        {/* TOP WHITE HEADER BAR */}
+        <header className="border-b border-[#edf2fa] bg-white px-4 py-3.5 sm:px-7 print:hidden">
+          <div className="flex items-center justify-between gap-3">
+            {/* Brand Logo (Geometric cobalt cluster like Youcare) */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("overview")}
+              className="flex items-center gap-2.5 text-left"
+            >
+              <span className="grid grid-cols-3 gap-0.5 rounded-xl bg-[#eef4ff] p-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3b71f6]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#93c5fd]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3b71f6]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#60a5fa]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#60a5fa]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3b71f6]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#93c5fd]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3b71f6]" />
+              </span>
+              <div>
+                <span className="block text-[17px] font-extrabold tracking-tight text-[#14213d]">
+                  Entotap
+                </span>
+                <span className="hidden text-[10px] font-semibold tracking-wide text-[#8b98b2] sm:block">
+                  CONTROL HH
+                </span>
               </div>
-              <p className="text-xs text-slate-400">
-                Horas Hombre · Turnos B2 12×12 · Horas Extras · Nómina BCV · Webhooks App
-              </p>
+            </button>
+
+            {/* Desktop Center Pill Nav */}
+            <nav className="hidden items-center gap-1 rounded-full bg-[#f6f9fe] p-1 lg:flex">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-all ${
+                      isActive
+                        ? "bg-[#3b71f6] text-white shadow-[0_6px_16px_rgba(59,113,246,0.32)]"
+                        : "text-[#5f6e8c] hover:bg-white hover:text-[#14213d]"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Right Utility Icons + User Avatar */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("webhooks")}
+                title="Configuración BCV y Webhooks"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-[#edf2fa] bg-white text-[#5f6e8c] transition hover:border-[#dce7fb] hover:bg-[#f4f8ff] hover:text-[#3b71f6]"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("overtime")}
+                title={`${pendingCount} horas extras pendientes`}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#edf2fa] bg-white text-[#5f6e8c] transition hover:border-[#dce7fb] hover:bg-[#f4f8ff] hover:text-[#3b71f6]"
+              >
+                <Bell className="h-4 w-4" />
+                {pendingCount > 0 && (
+                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#3b71f6] ring-2 ring-white" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("employees")}
+                title="Perfil Supervisor Entotap"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#2563eb] to-[#60a5fa] text-xs font-bold text-white shadow-sm ring-2 ring-[#e8f0fe]"
+              >
+                EN
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {data?.settings && (
-              <div className="hidden items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs sm:flex">
-                <span className="text-slate-400">BCV:</span>
-                <span className="font-mono font-bold text-emerald-400">
-                  Bs. {data.settings.tasaBcv}
-                </span>
-              </div>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white"
-              onClick={fetchDashboard}
-              disabled={loading}
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Actualizar
-            </Button>
+          {/* Mobile / Tablet Scrollable Pill Navigation */}
+          <nav className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    isActive
+                      ? "bg-[#3b71f6] text-white shadow-sm"
+                      : "bg-[#f4f7fc] text-[#5f6e8c] hover:text-[#14213d]"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* BODY CONTAINER */}
+        <main className="px-4 py-5 sm:px-7 sm:py-6">
+          {/* GREETING & PRIMARY CTA ROW */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[#2b5fe0] sm:text-[28px]">
+                {greeting},{" "}
+                <span className="font-semibold text-[#5b87f7]">Entotap!</span>
+              </h1>
+            </div>
+
             {data?.dbConfigured && (
               <Button
-                size="sm"
-                className="bg-orange-600 text-white hover:bg-orange-700"
                 onClick={() => {
                   if (!extraEmpId && data.employees[0]) {
                     setExtraEmpId(String(data.employees[0].id));
                   }
                   setExtraModalOpen(true);
                 }}
+                className="h-10 w-full rounded-full bg-[#3b71f6] px-5 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(59,113,246,0.3)] hover:bg-[#2563eb] sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
-                Horas Extras
+                Registrar Extras
               </Button>
             )}
           </div>
-        </div>
-      </header>
 
-      {/* MAIN CONTENT */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {loading && !data ? (
-          <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-            Cargando datos desde Neon PostgreSQL...
+          {/* FLOATING PILL FILTER / UTILITY BAR (Exact reference row) */}
+          <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-2.5 print:hidden">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab("overtime")}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#edf2fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[#6b7a99]" />
+                Filtrar
+              </button>
+
+              <button
+                type="button"
+                onClick={cyclePeriod}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#edf2fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+              >
+                <CalendarDays className="h-3.5 w-3.5 text-[#6b7a99]" />
+                {periodLabel}
+                <ChevronDown className="h-3.5 w-3.5 text-[#8b98b2]" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadQuickCsv}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#edf2fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#6b7a99]" />
+                Descargar CSV
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {searchOpen ? (
+                <div className="flex items-center gap-1.5 rounded-full border border-[#dce7fb] bg-white px-3 py-1">
+                  <Search className="h-3.5 w-3.5 text-[#3b71f6]" />
+                  <input
+                    value={quickSearch}
+                    onChange={(e) => {
+                      setQuickSearch(e.target.value);
+                      if (activeTab === "overview") setActiveTab("employees");
+                    }}
+                    placeholder="Buscar técnico..."
+                    className="w-32 bg-transparent text-xs text-[#14213d] outline-none sm:w-44"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickSearch("");
+                      setSearchOpen(false);
+                    }}
+                    className="text-[11px] font-semibold text-[#8b98b2] hover:text-[#14213d]"
+                  >
+                    ×
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  title="Buscar técnico"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-[#edf2fa] bg-white text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+                >
+                  <Search className="h-4 w-4" />
+                </button>
+              )}
+
+              {data?.settings && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("webhooks")}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#edf2fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+                >
+                  <Webhook className="h-3.5 w-3.5 text-[#3b71f6]" />
+                  BCV: <span className="font-mono font-bold text-[#14213d]">Bs. {data.settings.tasaBcv}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={fetchDashboard}
+                disabled={loading}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#edf2fa] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] shadow-[0_2px_10px_rgba(30,58,138,0.03)] transition hover:border-[#dce7fb] hover:text-[#2563eb]"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 text-[#6b7a99] ${loading ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">Sincronizar</span>
+              </button>
+            </div>
           </div>
-        ) : data && !data.dbConfigured ? (
-          <Card className="mx-auto max-w-xl border-amber-200 bg-amber-50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-amber-950">
-                <Database className="h-5 w-5 text-amber-700" />
-                Base de Datos Neon Postgres pendiente de conectar
-              </CardTitle>
-              <CardDescription className="text-amber-800">
-                No se detectó la variable de entorno <code className="font-mono">DATABASE_URL</code>.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-amber-900">
-              <p>
-                Conecta una base de datos gratuita de <strong>Neon Postgres</strong> desde{" "}
-                <strong>Vercel → Storage → Create Database → Neon</strong> (o ejecuta{" "}
-                <code className="font-mono">vercel integration add neon</code>) y vuelve a desplegar.
+
+          {/* CONTENT STATES */}
+          {loading && !data ? (
+            <div className="bento-card flex h-72 items-center justify-center text-sm font-medium text-[#7c8ba6]">
+              Cargando datos desde Neon PostgreSQL...
+            </div>
+          ) : data && !data.dbConfigured ? (
+            <div className="bento-card mx-auto max-w-xl p-6 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#eef4ff] text-[#3b71f6]">
+                <Database className="h-6 w-6" />
+              </div>
+              <h2 className="mt-3 text-lg font-bold text-[#14213d]">
+                Conecta Neon Postgres en Vercel Storage
+              </h2>
+              <p className="mt-1.5 text-sm text-[#6b7a99]">
+                No se detectó la variable <code className="font-mono">DATABASE_URL</code>. Agrega Neon Postgres desde Vercel → Storage y vuelve a desplegar.
               </p>
-              <p>
-                Al detectar <code className="font-mono">DATABASE_URL</code>, el sistema creará automáticamente las 6 tablas relacionales y podrás cargar tus 15 técnicos de Entotap con un clic.
-              </p>
-            </CardContent>
-          </Card>
-        ) : data?.error ? (
-          <Card className="border-red-200 bg-red-50">
-            <CardHeader>
-              <CardTitle className="text-red-900">Error al consultar PostgreSQL</CardTitle>
-              <CardDescription className="font-mono text-xs text-red-700">
-                {data.error}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button variant="outline" onClick={fetchDashboard}>
+            </div>
+          ) : data?.error ? (
+            <div className="bento-card p-6">
+              <h2 className="font-bold text-red-700">Error de conexión con PostgreSQL</h2>
+              <p className="mt-1 font-mono text-xs text-red-600">{data.error}</p>
+              <Button variant="outline" className="mt-4 rounded-full" onClick={fetchDashboard}>
                 Reintentar
               </Button>
-            </CardContent>
-          </Card>
-        ) : data && data.settings && data.kpis ? (
-          <div className="space-y-6">
-            {/* BANNER DE CARGA INICIAL ENTOTAP */}
-            {data.employees.length === 0 && (
-              <Card className="border-orange-200 bg-orange-50">
-                <CardContent className="flex flex-col items-start justify-between gap-4 py-5 sm:flex-row sm:items-center">
-                  <div>
-                    <h2 className="text-base font-bold text-orange-950">
-                      ¡Base de datos Neon Postgres conectada y lista!
-                    </h2>
-                    <p className="mt-1 text-sm text-orange-900">
-                      Carga automáticamente los <strong>15 técnicos reales de tu Excel de Entotap</strong> (Edwin Cedeño, Elio Monge, Silvio Alarcón, Luis Guevara, Alfonso, etc.), sus tarifas, guardias B2 12×12 y recibos SEM50.
-                    </p>
+            </div>
+          ) : data && data.settings && data.kpis ? (
+            <div className="space-y-5">
+              {data.employees.length === 0 && (
+                <div className="bento-card flex flex-col items-start justify-between gap-4 border-[#dce7fb] bg-[#f4f8ff] p-5 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#3b71f6] text-white">
+                      <LayoutGrid className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-bold text-[#14213d]">
+                        Base de datos Neon lista — carga tu equipo de Entotap
+                      </h2>
+                      <p className="mt-0.5 text-xs text-[#6b7a99]">
+                        Importa automáticamente tus 15 técnicos, tarifas BCV, turnos B2 12×12 y recibos SEM50.
+                      </p>
+                    </div>
                   </div>
                   <Button
-                    className="bg-orange-600 text-white hover:bg-orange-700"
+                    className="rounded-full bg-[#3b71f6] px-5 text-xs text-white hover:bg-[#2563eb]"
                     disabled={seeding}
                     onClick={handleSeedEntotap}
                   >
-                    <Database className="h-4 w-4" />
-                    {seeding ? "Cargando datos..." : "Cargar Datos de Entotap (Excel)"}
+                    {seeding ? "Cargando..." : "Cargar Datos Entotap"}
                   </Button>
-                </CardContent>
-              </Card>
-            )}
+                </div>
+              )}
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-5">
-              <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-slate-200/70 p-1">
-                <TabsTrigger value="overview" className="gap-1.5">
-                  <LayoutDashboard className="h-4 w-4" />
-                  Resumen & OC
-                </TabsTrigger>
-                <TabsTrigger value="overtime" className="gap-1.5">
-                  <Clock className="h-4 w-4" />
-                  Horas Extras ({data.overtime.length})
-                </TabsTrigger>
-                <TabsTrigger value="shifts" className="gap-1.5">
-                  <CalendarDays className="h-4 w-4" />
-                  Turnos 12×12 ({data.shifts.length})
-                </TabsTrigger>
-                <TabsTrigger value="payroll" className="gap-1.5">
-                  <Banknote className="h-4 w-4" />
-                  Nómina & Recibos
-                </TabsTrigger>
-                <TabsTrigger value="employees" className="gap-1.5">
-                  <Users className="h-4 w-4" />
-                  Personal ({data.employees.length})
-                </TabsTrigger>
-                <TabsTrigger value="webhooks" className="gap-1.5">
-                  <Webhook className="h-4 w-4" />
-                  Webhooks & BCV
-                </TabsTrigger>
-              </TabsList>
+              {activeTab === "overview" && (
+                <OverviewTab
+                  kpis={data.kpis}
+                  settings={data.settings}
+                  employees={data.employees}
+                  overtime={data.overtime}
+                  webhookEvents={data.webhookEvents}
+                  onNavigateTab={setActiveTab}
+                />
+              )}
 
-              <TabsContent value="overview">
-                <OverviewTab kpis={data.kpis} settings={data.settings} />
-              </TabsContent>
-
-              <TabsContent value="overtime">
+              {activeTab === "overtime" && (
                 <OvertimeTab
                   overtime={data.overtime}
                   employees={data.employees}
                   onOpenNew={() => setExtraModalOpen(true)}
                   onRefresh={fetchDashboard}
                 />
-              </TabsContent>
+              )}
 
-              <TabsContent value="shifts">
+              {activeTab === "shifts" && (
                 <ShiftsTab
                   shifts={data.shifts}
                   employees={data.employees}
                   onRefresh={fetchDashboard}
                 />
-              </TabsContent>
+              )}
 
-              <TabsContent value="payroll">
+              {activeTab === "payroll" && (
                 <PayrollTab
                   payroll={data.payroll}
                   employees={data.employees}
@@ -315,34 +498,43 @@ export function EntotapDashboard() {
                   settings={data.settings}
                   onRefresh={fetchDashboard}
                 />
-              </TabsContent>
+              )}
 
-              <TabsContent value="employees">
+              {activeTab === "employees" && (
                 <EmployeesTab
-                  employees={data.employees}
+                  employees={
+                    quickSearch.trim()
+                      ? data.employees.filter(
+                          (e) =>
+                            e.nombre.toLowerCase().includes(quickSearch.toLowerCase()) ||
+                            e.cargo.toLowerCase().includes(quickSearch.toLowerCase()) ||
+                            e.grupo.toLowerCase().includes(quickSearch.toLowerCase())
+                        )
+                      : data.employees
+                  }
                   onRefresh={fetchDashboard}
                 />
-              </TabsContent>
+              )}
 
-              <TabsContent value="webhooks">
+              {activeTab === "webhooks" && (
                 <WebhooksTab
                   settings={data.settings}
                   webhookEvents={data.webhookEvents}
                   onRefresh={fetchDashboard}
                 />
-              </TabsContent>
-            </Tabs>
-          </div>
-        ) : null}
-      </main>
+              )}
+            </div>
+          ) : null}
+        </main>
+      </div>
 
       {/* DIALOG GLOBAL REGISTRAR HORAS EXTRAS */}
       <Dialog open={extraModalOpen} onOpenChange={setExtraModalOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-3xl sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Registrar Horas Extras / Feriado</DialogTitle>
+            <DialogTitle className="text-[#14213d]">Registrar Horas Extras</DialogTitle>
             <DialogDescription>
-              Calcula automáticamente pago al técnico, monto facturable al cliente y Orden de Compra.
+              Calcula automáticamente pago al técnico, monto facturable y Orden de Compra.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-2">
@@ -352,7 +544,7 @@ export function EntotapDashboard() {
                 value={extraEmpId}
                 onValueChange={(v) => v && setExtraEmpId(v)}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full rounded-xl">
                   <SelectValue placeholder="Selecciona técnico" />
                 </SelectTrigger>
                 <SelectContent>
@@ -382,7 +574,7 @@ export function EntotapDashboard() {
                     }
                   }}
                 >
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full rounded-xl">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -399,6 +591,7 @@ export function EntotapDashboard() {
                 <Input
                   type="number"
                   step="0.5"
+                  className="rounded-xl"
                   value={extraHoras}
                   onChange={(e) => setExtraHoras(e.target.value)}
                 />
@@ -410,6 +603,7 @@ export function EntotapDashboard() {
                 <Label>Fecha</Label>
                 <Input
                   type="date"
+                  className="rounded-xl"
                   value={extraFecha}
                   onChange={(e) => setExtraFecha(e.target.value)}
                 />
@@ -417,6 +611,7 @@ export function EntotapDashboard() {
               <div className="space-y-1">
                 <Label>Inicio</Label>
                 <Input
+                  className="rounded-xl"
                   value={extraHoraInicio}
                   onChange={(e) => setExtraHoraInicio(e.target.value)}
                 />
@@ -424,6 +619,7 @@ export function EntotapDashboard() {
               <div className="space-y-1">
                 <Label>Fin</Label>
                 <Input
+                  className="rounded-xl"
                   value={extraHoraFin}
                   onChange={(e) => setExtraHoraFin(e.target.value)}
                 />
@@ -431,23 +627,28 @@ export function EntotapDashboard() {
             </div>
 
             <div className="space-y-1">
-              <Label>Razón / Motivo de la extensión</Label>
+              <Label>Razón / Motivo</Label>
               <Textarea
                 rows={3}
+                className="rounded-xl"
                 value={extraRazon}
                 onChange={(e) => setExtraRazon(e.target.value)}
-                placeholder="Ej. Reparación de tablero eléctrico en bomba #2 tras parada imprevista..."
+                placeholder="Ej. Reparación eléctrica urgente en bomba principal..."
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setExtraModalOpen(false)}>
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => setExtraModalOpen(false)}
+            >
               Cancelar
             </Button>
             <Button
               disabled={savingExtra || !extraRazon.trim()}
-              className="bg-orange-600 text-white hover:bg-orange-700"
+              className="rounded-full bg-[#3b71f6] px-5 text-white hover:bg-[#2563eb]"
               onClick={handleCreateExtra}
             >
               {savingExtra ? "Guardando..." : "Guardar en Postgres"}

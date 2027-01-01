@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -13,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Entotap Control HH | Gestión de Turnos, Horas Extras y Nómina",
+  title: "Entotap Control HH | Dashboard de Turnos, Horas Extras y Nómina",
   description:
-    "Panel administrativo de horas hombre, guardias B2 12×12, horas extras, nómina USD/Bs (BCV), facturación por OC y webhooks con la app móvil Android.",
+    "Panel moderno y responsive para gestión de horas hombre, turnos B2 12×12, horas extras, nómina USD/Bs (BCV) y webhooks con la app móvil Android.",
 };
 
 export default function RootLayout({
@@ -26,9 +27,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-slate-50 text-slate-950 font-sans">
+      <body className="min-h-full bg-[#eaeff7] font-sans text-[#14213d]">
         {children}
       </body>
     </html>

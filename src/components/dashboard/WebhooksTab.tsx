@@ -136,10 +136,10 @@ export function WebhooksTab({
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         {/* ENDPOINT WEBHOOK PARA LA APP ANDROID */}
-        <Card className="border-slate-200 bg-white">
+        <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Webhook className="h-5 w-5 text-orange-600" />
+            <CardTitle className="flex items-center gap-2 text-base font-bold text-[#14213d]">
+              <Webhook className="h-5 w-5 text-[#3b71f6]" />
               Webhook Bidireccional (App Móvil Expo ↔ Vercel)
             </CardTitle>
             <CardDescription>
@@ -192,7 +192,7 @@ export function WebhooksTab({
               </Button>
               <Button
                 size="sm"
-                className="bg-slate-900 text-white hover:bg-slate-800"
+                className="rounded-full bg-[#3b71f6] px-4 text-white hover:bg-[#2563eb]"
                 disabled={saving}
                 onClick={handleSaveSettings}
               >
@@ -210,7 +210,7 @@ export function WebhooksTab({
         </Card>
 
         {/* PARAMETROS DE TARIFAS Y TASA BCV */}
-        <Card className="border-slate-200 bg-white">
+        <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
           <CardHeader>
             <CardTitle className="text-base font-bold text-slate-900">
               Tasa BCV y Tarifario (Excel Entotap)
@@ -308,7 +308,7 @@ Body: {
       </div>
 
       {/* LOG DE EVENTOS WEBHOOK */}
-      <Card className="border-slate-200 bg-white">
+      <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base font-bold text-slate-900">

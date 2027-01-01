@@ -131,23 +131,23 @@ export function ShiftsTab({ shifts, employees, onRefresh }: ShiftsTabProps) {
 
   return (
     <>
-      <Card className="border-slate-200 bg-white">
+      <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <CalendarDays className="h-5 w-5 text-blue-600" />
+            <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#14213d]">
+              <CalendarDays className="h-5 w-5 text-[#3b71f6]" />
               Programación de Turnos y Guardias B2 12×12
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[#7c8ba6]">
               Reemplaza la hoja calendario y Hoja1 con facturación automática por OC (4600076275 / 4600074434)
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select
               value={groupFilter}
               onValueChange={(v) => v && setGroupFilter(v)}
             >
-              <SelectTrigger className="w-44 bg-white">
+              <SelectTrigger className="w-44 rounded-full bg-white">
                 <SelectValue placeholder="Filtrar grupo" />
               </SelectTrigger>
               <SelectContent>
@@ -161,7 +161,7 @@ export function ShiftsTab({ shifts, employees, onRefresh }: ShiftsTabProps) {
             </Select>
             <Button
               size="sm"
-              className="bg-blue-600 text-white hover:bg-blue-700"
+              className="rounded-full bg-[#3b71f6] px-4 text-white hover:bg-[#2563eb]"
               onClick={() => {
                 if (!employeeId && employees[0]) setEmployeeId(String(employees[0].id));
                 setDialogOpen(true);

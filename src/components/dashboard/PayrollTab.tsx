@@ -166,20 +166,20 @@ export function PayrollTab({
 
   return (
     <>
-      <Card className="border-slate-200 bg-white">
+      <Card className="bento-card border-[#edf2fa] bg-white shadow-none">
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <Banknote className="h-5 w-5 text-emerald-600" />
+            <CardTitle className="flex items-center gap-2 text-lg font-bold text-[#14213d]">
+              <Banknote className="h-5 w-5 text-[#3b71f6]" />
               Control de Pagos Semanales y Recibos (USD / Bs BCV)
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[#7c8ba6]">
               Reemplaza CONTROL PAGO y RELACION PAGO sin errores #REF! ni tasas desactualizadas
             </CardDescription>
           </div>
           <Button
             size="sm"
-            className="bg-emerald-600 text-white hover:bg-emerald-700"
+            className="rounded-full bg-[#3b71f6] px-4 text-white hover:bg-[#2563eb]"
             onClick={() => {
               if (employees[0]) handleSelectEmployee(String(employees[0].id));
               setDialogOpen(true);
