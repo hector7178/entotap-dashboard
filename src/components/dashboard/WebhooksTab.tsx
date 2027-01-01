@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { upload } from "@vercel/blob/client";
+import { useRef, useState } from "react";
 import {
   Check,
   Copy,
   Download,
-  ExternalLink,
   RefreshCw,
   Save,
   Send,
   Smartphone,
+  Upload,
   Webhook,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -69,9 +70,12 @@ export function WebhooksTab({
   );
 
   const [saving, setSaving] = useState(false);
+  const [uploadingApk, setUploadingApk] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const origin =
     typeof window !== "undefined"
@@ -149,38 +153,43 @@ export function WebhooksTab({
       window.open(cleanUrl, "_blank", "noopener,noreferrer");
       return;
     }
-
-    // Si aún no hay URL de APK publicada, descargar guía de instalación + configuración prellenada
-    const guide = [
-      "ENTOTAP CONTROL HH - APP MÓVIL ANDROID (EXPO)",
-      "==============================================",
-      "",
-      "1. ENLACE WEBHOOK DE PRODUCCIÓN:",
-      `   ${mobileWebhookUrl}`,
-      "",
-      "2. WEBHOOK SECRET:",
-      `   ${webhookSecret}`,
-      "",
-      "3. CÓMO GENERAR E INSTALAR EL APK ANDROID:",
-      "   En la carpeta del proyecto Expo ejecuta:",
-      "     npx eas-cli@latest build -p android --profile preview",
-      "   Copia el enlace .apk generado por Expo Build (o súbelo a GitHub Releases)",
-      "   y pégalo en Opciones > 'URL de descarga directa (.apk)' en este dashboard.",
-      "",
-      "4. PRUEBA INMEDIATA CON EXPO GO:",
-      "   Instala 'Expo Go' desde Google Play Store, ejecuta 'npx expo start' y escanea el QR.",
-    ].join("\n");
-
-    const blob = new Blob([guide], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Entotap-App-Android-Instalacion.txt";
-    a.click();
-    URL.revokeObjectURL(url);
     setTestResult(
-      "Se descargó la guía de instalación. Pega abajo tu enlace .apk (EAS Build o GitHub Release) para habilitar la descarga directa."
+      "Aún no hay un APK subido. Usa el botón 'Subir nuevo .apk' o pega el enlace abajo."
     );
+  };
+
+  const handleUploadApkFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingApk(true);
+    setUploadProgress(0);
+    setTestResult(null);
+    try {
+      const blob = await upload("releases/entotap-control-hh.apk", file, {
+        access: "public",
+        handleUploadUrl: "/api/releases/upload",
+        multipart: true,
+        contentType: "application/vnd.android.package-archive",
+        clientPayload: JSON.stringify({ secret: webhookSecret.trim() }),
+        onUploadProgress: (evt) => setUploadProgress(Math.round(evt.percentage)),
+      });
+
+      setMobileAppDownloadUrl(blob.url);
+      await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mobileAppDownloadUrl: blob.url }),
+      });
+      setTestResult(`APK publicado en Vercel Blob: ${blob.url}`);
+      await onRefresh();
+    } catch (err) {
+      setTestResult(
+        `Error al subir APK: ${err instanceof Error ? err.message : String(err)}`
+      );
+    } finally {
+      setUploadingApk(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   return (
@@ -210,22 +219,31 @@ export function WebhooksTab({
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={handleDownloadMobileApp}
-              className="h-10 rounded-full bg-white px-5 text-xs font-bold text-[#2563eb] shadow-md hover:bg-blue-50"
+              disabled={!mobileAppDownloadUrl.trim()}
+              className="h-10 rounded-full bg-white px-5 text-xs font-bold text-[#2563eb] shadow-md hover:bg-blue-50 disabled:opacity-70"
             >
               <Download className="h-4 w-4" />
-              {mobileAppDownloadUrl.trim()
-                ? "Descargar App Android (.apk)"
-                : "Descargar Guía / Configurar APK"}
+              Descargar App Android (.apk)
             </Button>
-            <a
-              href="https://play.google.com/store/apps/details?id=host.exp.exponent"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/35 bg-white/10 px-4 text-xs font-semibold text-white transition hover:bg-white/20"
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".apk,application/vnd.android.package-archive"
+              className="hidden"
+              onChange={handleUploadApkFile}
+            />
+            <Button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingApk}
+              className="h-10 rounded-full border border-white/35 bg-white/15 px-4 text-xs font-semibold text-white hover:bg-white/25"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Expo Go (Play Store)
-            </a>
+              <Upload className="h-3.5 w-3.5" />
+              {uploadingApk
+                ? `Subiendo APK (${uploadProgress}%)...`
+                : "Subir nuevo .apk"}
+            </Button>
           </div>
         </div>
 
