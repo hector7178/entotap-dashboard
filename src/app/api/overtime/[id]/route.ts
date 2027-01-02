@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/bootstrap";
-import { overtimeLogs } from "@/db/schema";
+import { employees, overtimeLogs } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 
 const patchSchema = z.object({
   estado: z.enum(["Pendiente", "Aprobado", "Pagado"]).optional(),
@@ -30,6 +31,19 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json({ ok: false, error: "Registro no encontrado" }, { status: 404 });
     }
+    const [emp] = await getDb()
+      .select()
+      .from(employees)
+      .where(eq(employees.id, updated.employeeId))
+      .limit(1);
+    await logActivity({
+      category: "overtime",
+      action: updated.estado === "Pagado" ? "paid" : "approved",
+      title: `Horas extras: ${updated.estado}`,
+      description: `${emp?.nombre ?? "Técnico"} · +${updated.horas}h del ${updated.fecha} marcadas como ${updated.estado}`,
+      source: "web",
+      entityId: updated.id,
+    });
     return NextResponse.json({ ok: true, overtime: updated });
   } catch (err) {
     return NextResponse.json(
@@ -48,6 +62,23 @@ export async function DELETE(
   }
   await ensureSchema();
   const { id } = await context.params;
-  await getDb().delete(overtimeLogs).where(eq(overtimeLogs.id, Number(id)));
+  const db = getDb();
+  const [target] = await db.select().from(overtimeLogs).where(eq(overtimeLogs.id, Number(id))).limit(1);
+  let empName = "";
+  if (target) {
+    const [emp] = await db.select().from(employees).where(eq(employees.id, target.employeeId)).limit(1);
+    empName = emp?.nombre ?? `Técnico #${target.employeeId}`;
+  }
+  await db.delete(overtimeLogs).where(eq(overtimeLogs.id, Number(id)));
+  if (target) {
+    await logActivity({
+      category: "overtime",
+      action: "deleted",
+      title: "Horas extras eliminadas",
+      description: `${empName} · +${target.horas}h (${target.tipo}) del ${target.fecha}`,
+      source: "web",
+      entityId: target.id,
+    });
+  }
   return NextResponse.json({ ok: true });
 }

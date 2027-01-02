@@ -3,6 +3,7 @@ import { connection, NextResponse } from "next/server";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema, getOrCreateSettings } from "@/db/bootstrap";
 import {
+  activityLogs,
   employees,
   overtimeLogs,
   payrollPayments,
@@ -23,6 +24,8 @@ export async function GET() {
       overtime: [],
       payroll: [],
       webhookEvents: [],
+      activityLogs: [],
+      unreadNotificationsCount: 0,
       kpis: null,
     });
   }
@@ -30,23 +33,31 @@ export async function GET() {
   try {
     await ensureSchema();
     const db = getDb();
-    const [settings, empList, shiftList, overtimeList, payrollList, eventsList] =
-      await Promise.all([
-        getOrCreateSettings(),
-        db.select().from(employees).orderBy(employees.nombre),
-        db.select().from(shifts).orderBy(desc(shifts.fecha), desc(shifts.id)).limit(400),
-        db
-          .select()
-          .from(overtimeLogs)
-          .orderBy(desc(overtimeLogs.fecha), desc(overtimeLogs.id))
-          .limit(300),
-        db
-          .select()
-          .from(payrollPayments)
-          .orderBy(desc(payrollPayments.fechaPago), desc(payrollPayments.id))
-          .limit(200),
-        db.select().from(webhookEvents).orderBy(desc(webhookEvents.id)).limit(50),
-      ]);
+    const [
+      settings,
+      empList,
+      shiftList,
+      overtimeList,
+      payrollList,
+      eventsList,
+      activityList,
+    ] = await Promise.all([
+      getOrCreateSettings(),
+      db.select().from(employees).orderBy(employees.nombre),
+      db.select().from(shifts).orderBy(desc(shifts.fecha), desc(shifts.id)).limit(400),
+      db
+        .select()
+        .from(overtimeLogs)
+        .orderBy(desc(overtimeLogs.fecha), desc(overtimeLogs.id))
+        .limit(300),
+      db
+        .select()
+        .from(payrollPayments)
+        .orderBy(desc(payrollPayments.fechaPago), desc(payrollPayments.id))
+        .limit(200),
+      db.select().from(webhookEvents).orderBy(desc(webhookEvents.id)).limit(50),
+      db.select().from(activityLogs).orderBy(desc(activityLogs.id)).limit(120),
+    ]);
 
     const empMap = new Map(empList.map((e) => [e.id, e]));
 
@@ -148,6 +159,8 @@ export async function GET() {
       overtime: enrichedOvertime,
       payroll: enrichedPayroll,
       webhookEvents: eventsList,
+      activityLogs: activityList,
+      unreadNotificationsCount: activityList.filter((a) => !a.read).length,
       kpis: {
         activeEmployees: empList.filter((e) => e.activo).length,
         totalHorasTurnos,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema, getOrCreateSettings } from "@/db/bootstrap";
 import { employees } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 import { dispatchOutboundWebhook } from "@/lib/webhooks";
 
 
@@ -42,6 +43,15 @@ export async function POST(req: NextRequest) {
       .insert(employees)
       .values({ ...data, externalId })
       .returning();
+
+    await logActivity({
+      category: "employee",
+      action: "created",
+      title: "Personal agregado",
+      description: `${created.nombre} (${created.cargo} · ${created.grupo}) — Turno ${created.turnoHabitual}`,
+      source: "web",
+      entityId: created.id,
+    });
 
     const settings = await getOrCreateSettings();
     if (settings.outboundWebhookUrl) {

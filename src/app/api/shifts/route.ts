@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema, getOrCreateSettings } from "@/db/bootstrap";
 import { employees, shifts } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 import { computeShiftBillable, getDefaultPurchaseOrder } from "@/lib/rates";
 import { dispatchOutboundWebhook } from "@/lib/webhooks";
 
@@ -70,6 +71,15 @@ export async function POST(req: NextRequest) {
         source: "web",
       })
       .returning();
+
+    await logActivity({
+      category: "shift",
+      action: "created",
+      title: "Turno asignado",
+      description: `${emp.nombre} · ${created.tipoTurno} (${created.horaInicio}–${created.horaFin}) el ${created.fecha}`,
+      source: "web",
+      entityId: created.id,
+    });
 
     if (settings.outboundWebhookUrl) {
       void dispatchOutboundWebhook(settings, "upsert_turno", {

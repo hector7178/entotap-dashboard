@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/bootstrap";
 import { employees } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 
 const updateSchema = z.object({
   nombre: z.string().min(1).optional(),
@@ -37,6 +38,14 @@ export async function PATCH(
     if (!updated) {
       return NextResponse.json({ ok: false, error: "Empleado no encontrado" }, { status: 404 });
     }
+    await logActivity({
+      category: "employee",
+      action: "updated",
+      title: "Personal actualizado",
+      description: `${updated.nombre} (${updated.cargo} · ${updated.grupo}) — Semanal $${updated.salarioSemanal}`,
+      source: "web",
+      entityId: updated.id,
+    });
     return NextResponse.json({ ok: true, employee: updated });
   } catch (err) {
     return NextResponse.json(
@@ -55,6 +64,18 @@ export async function DELETE(
   }
   await ensureSchema();
   const { id } = await context.params;
-  await getDb().delete(employees).where(eq(employees.id, Number(id)));
+  const db = getDb();
+  const [target] = await db.select().from(employees).where(eq(employees.id, Number(id))).limit(1);
+  await db.delete(employees).where(eq(employees.id, Number(id)));
+  if (target) {
+    await logActivity({
+      category: "employee",
+      action: "deleted",
+      title: "Personal eliminado",
+      description: `Se eliminó a ${target.nombre} (${target.cargo} · ${target.grupo}) del catálogo.`,
+      source: "web",
+      entityId: target.id,
+    });
+  }
   return NextResponse.json({ ok: true });
 }

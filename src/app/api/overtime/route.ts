@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema, getOrCreateSettings } from "@/db/bootstrap";
 import { employees, overtimeLogs } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 import { computeOvertimeAmounts, getDefaultPurchaseOrder } from "@/lib/rates";
 import { dispatchOutboundWebhook } from "@/lib/webhooks";
 
@@ -77,6 +78,15 @@ export async function POST(req: NextRequest) {
         source: "web",
       })
       .returning();
+
+    await logActivity({
+      category: "overtime",
+      action: "created",
+      title: "Horas extras registradas",
+      description: `${emp.nombre} · +${created.horas}h (${created.tipo}) el ${created.fecha} — ${created.razon}`,
+      source: "web",
+      entityId: created.id,
+    });
 
     if (settings.outboundWebhookUrl) {
       void dispatchOutboundWebhook(settings, "add_extra", {

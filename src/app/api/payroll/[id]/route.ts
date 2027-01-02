@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema } from "@/db/bootstrap";
-import { payrollPayments } from "@/db/schema";
+import { employees, payrollPayments } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 
 export async function DELETE(
   _req: NextRequest,
@@ -13,6 +14,23 @@ export async function DELETE(
   }
   await ensureSchema();
   const { id } = await context.params;
-  await getDb().delete(payrollPayments).where(eq(payrollPayments.id, Number(id)));
+  const db = getDb();
+  const [target] = await db.select().from(payrollPayments).where(eq(payrollPayments.id, Number(id))).limit(1);
+  let empName = "";
+  if (target) {
+    const [emp] = await db.select().from(employees).where(eq(employees.id, target.employeeId)).limit(1);
+    empName = emp?.nombre ?? `Técnico #${target.employeeId}`;
+  }
+  await db.delete(payrollPayments).where(eq(payrollPayments.id, Number(id)));
+  if (target) {
+    await logActivity({
+      category: "payroll",
+      action: "deleted",
+      title: `Recibo eliminado (${target.semanaLabel})`,
+      description: `${empName} · $${target.totalUsd.toFixed(2)} del ${target.fechaPago}`,
+      source: "web",
+      entityId: target.id,
+    });
+  }
   return NextResponse.json({ ok: true });
 }

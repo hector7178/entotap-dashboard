@@ -140,6 +140,20 @@ export async function ensureSchema(): Promise<void> {
       )
     `;
 
+    await sql`
+      CREATE TABLE IF NOT EXISTS activity_logs (
+        id SERIAL PRIMARY KEY,
+        category TEXT NOT NULL,
+        action TEXT NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'web',
+        entity_id TEXT NOT NULL DEFAULT '',
+        read BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `;
+
     const secretFromEnv = process.env.WEBHOOK_SECRET || "FREDDY_MANT_2026";
     const mobileApkDefault = process.env.MOBILE_APP_DOWNLOAD_URL || "";
 

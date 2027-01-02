@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { ensureSchema, getOrCreateSettings } from "@/db/bootstrap";
 import { employees, payrollPayments } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 import { computePayrollTotals } from "@/lib/rates";
 import { dispatchOutboundWebhook } from "@/lib/webhooks";
 
@@ -88,6 +89,15 @@ export async function POST(req: NextRequest) {
         source: "web",
       })
       .returning();
+
+    await logActivity({
+      category: "payroll",
+      action: "created",
+      title: `Pago semanal generado (${created.semanaLabel})`,
+      description: `${emp.nombre} · $${created.totalUsd.toFixed(2)} (Bs. ${created.totalBs.toFixed(2)} · BCV ${tasaBcv})`,
+      source: "web",
+      entityId: created.id,
+    });
 
     // Si abonó deuda, descontar automáticamente del saldo pendiente del empleado
     if (data.adelantoDeudaUsd > 0 && emp.deudaPendienteUsd > 0) {

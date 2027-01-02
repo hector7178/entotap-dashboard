@@ -8,6 +8,7 @@ import {
   payrollPayments,
   shifts,
 } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 import {
   computeOvertimeAmounts,
   computePayrollTotals,
@@ -326,6 +327,14 @@ export async function POST(req: NextRequest) {
       }
 
       responseData = { ok: true, id: saved.id, externalId: saved.externalId, record: saved };
+      await logActivity({
+        category: "overtime",
+        action: existing[0] ? "updated" : "created",
+        title: "Horas extras registradas desde App",
+        description: `${emp.nombre} · +${saved.horas}h (${saved.tipo}) el ${saved.fecha} — ${saved.razon}`,
+        source: "mobile",
+        entityId: saved.id,
+      });
     } else if (action === "update_extra_estado" || action === "extra.updated") {
       const targetId = String(p.id || "");
       const estado = String(p.estado || "Aprobado");
@@ -346,6 +355,14 @@ export async function POST(req: NextRequest) {
           .where(eq(overtimeLogs.id, Number(targetId)));
       }
       responseData = { ok: true, id: targetId, estado };
+      await logActivity({
+        category: "overtime",
+        action: estado === "Pagado" ? "paid" : "approved",
+        title: `Horas extras: ${estado} (App)`,
+        description: `Registro ${targetId} actualizado a ${estado} desde la app móvil.`,
+        source: "mobile",
+        entityId: targetId,
+      });
     } else if (action === "delete_extra" || action === "extra.deleted") {
       const targetId = String(p.id || "");
       await db.delete(overtimeLogs).where(eq(overtimeLogs.externalId, targetId));
@@ -353,6 +370,14 @@ export async function POST(req: NextRequest) {
         await db.delete(overtimeLogs).where(eq(overtimeLogs.id, Number(targetId)));
       }
       responseData = { ok: true, deleted: true };
+      await logActivity({
+        category: "overtime",
+        action: "deleted",
+        title: "Horas extras eliminadas (App)",
+        description: `Se eliminó el registro de horas extras ${targetId} desde la app móvil.`,
+        source: "mobile",
+        entityId: targetId,
+      });
     } else if (
       action === "upsert_empleado" ||
       action === "add_empleado" ||
@@ -386,6 +411,14 @@ export async function POST(req: NextRequest) {
         : (await db.insert(employees).values(values).returning())[0];
 
       responseData = { ok: true, id: saved.id, externalId: saved.externalId };
+      await logActivity({
+        category: "employee",
+        action: existing[0] ? "updated" : "created",
+        title: existing[0] ? "Personal actualizado (App)" : "Personal agregado (App)",
+        description: `${saved.nombre} (${saved.cargo}) — Turno ${saved.turnoHabitual}`,
+        source: "mobile",
+        entityId: saved.id,
+      });
     } else if (action === "delete_empleado" || action === "employee.deleted") {
       const targetId = String(p.id || "");
       await db.delete(employees).where(eq(employees.externalId, targetId));
@@ -393,6 +426,14 @@ export async function POST(req: NextRequest) {
         await db.delete(employees).where(eq(employees.id, Number(targetId)));
       }
       responseData = { ok: true, deleted: true };
+      await logActivity({
+        category: "employee",
+        action: "deleted",
+        title: "Personal eliminado (App)",
+        description: `Se eliminó el técnico ${targetId} desde la app móvil.`,
+        source: "mobile",
+        entityId: targetId,
+      });
     } else if (
       action === "upsert_turno" ||
       action === "add_turno" ||
@@ -440,6 +481,14 @@ export async function POST(req: NextRequest) {
         : (await db.insert(shifts).values(values).returning())[0];
 
       responseData = { ok: true, id: saved.id, externalId: saved.externalId };
+      await logActivity({
+        category: "shift",
+        action: existing[0] ? "updated" : "created",
+        title: "Turno asignado desde App",
+        description: `${emp.nombre} · ${saved.tipoTurno} (${saved.horaInicio}–${saved.horaFin}) el ${saved.fecha}`,
+        source: "mobile",
+        entityId: saved.id,
+      });
     } else if (action === "delete_turno" || action === "shift.deleted") {
       const targetId = String(p.id || "");
       await db.delete(shifts).where(eq(shifts.externalId, targetId));
@@ -447,6 +496,14 @@ export async function POST(req: NextRequest) {
         await db.delete(shifts).where(eq(shifts.id, Number(targetId)));
       }
       responseData = { ok: true, deleted: true };
+      await logActivity({
+        category: "shift",
+        action: "deleted",
+        title: "Turno eliminado (App)",
+        description: `Se eliminó el turno ${targetId} desde la app móvil.`,
+        source: "mobile",
+        entityId: targetId,
+      });
     } else if (
       action === "add_pago" ||
       action === "upsert_pago" ||
@@ -494,6 +551,14 @@ export async function POST(req: NextRequest) {
       )[0];
 
       responseData = { ok: true, id: saved?.id ?? externalId };
+      await logActivity({
+        category: "payroll",
+        action: "created",
+        title: "Pago registrado desde App",
+        description: `${emp.nombre} · $${totals.totalUsd.toFixed(2)} (${String(p.periodo || "Móvil")})`,
+        source: "mobile",
+        entityId: saved?.id ?? externalId,
+      });
     } else {
       responseData = { ok: false, error: `Acción webhook no reconocida: ${action}` };
     }

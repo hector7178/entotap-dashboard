@@ -118,9 +118,22 @@ export const webhookEvents = pgTable("webhook_events", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const activityLogs = pgTable("activity_logs", {
+  id: serial("id").primaryKey(),
+  category: text("category").notNull(), // employee | shift | overtime | payroll | settings | system
+  action: text("action").notNull(), // created | updated | deleted | approved | paid | synced
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  source: text("source").notNull().default("web"), // web | mobile
+  entityId: text("entity_id").notNull().default(""),
+  read: boolean("read").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export type AppSettingsRow = typeof appSettings.$inferSelect;
 export type EmployeeRow = typeof employees.$inferSelect;
 export type ShiftRow = typeof shifts.$inferSelect;
 export type OvertimeRow = typeof overtimeLogs.$inferSelect;
 export type PayrollRow = typeof payrollPayments.$inferSelect;
 export type WebhookEventRow = typeof webhookEvents.$inferSelect;
+export type ActivityLogRow = typeof activityLogs.$inferSelect;

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb, isDatabaseConfigured } from "@/db";
 import { getOrCreateSettings } from "@/db/bootstrap";
 import { appSettings } from "@/db/schema";
+import { logActivity } from "@/lib/activity";
 
 
 const updateSettingsSchema = z.object({
@@ -48,6 +49,15 @@ export async function PATCH(req: NextRequest) {
       })
       .where(eq(appSettings.id, 1))
       .returning();
+
+    await logActivity({
+      category: "settings",
+      action: "updated",
+      title: "Configuración actualizada",
+      description: `Tasa BCV: Bs. ${updated[0].tasaBcv} · Tarifas $${updated[0].tarifaClienteBase}/$${updated[0].tarifaClienteDiurno}/$${updated[0].tarifaClienteNocturno}`,
+      source: "web",
+      entityId: 1,
+    });
 
     return NextResponse.json({ ok: true, settings: updated[0] });
   } catch (err) {

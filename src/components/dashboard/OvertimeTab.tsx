@@ -23,7 +23,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import {
   Table,
@@ -173,8 +172,12 @@ export function OvertimeTab({
               value={empFilter}
               onValueChange={(v) => v && setEmpFilter(v)}
             >
-              <SelectTrigger className="w-48 bg-white">
-                <SelectValue placeholder="Filtrar técnico" />
+              <SelectTrigger className="w-48 rounded-full bg-white">
+                <span className="truncate text-xs font-semibold text-[#14213d]">
+                  {empFilter === "ALL"
+                    ? "Todos los técnicos"
+                    : employees.find((e) => String(e.id) === empFilter)?.nombre ?? "Técnico"}
+                </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">Todos los técnicos</SelectItem>
@@ -190,8 +193,10 @@ export function OvertimeTab({
               value={statusFilter}
               onValueChange={(v) => v && setStatusFilter(v)}
             >
-              <SelectTrigger className="w-40 bg-white">
-                <SelectValue placeholder="Estado" />
+              <SelectTrigger className="w-40 rounded-full bg-white">
+                <span className="truncate text-xs font-semibold text-[#14213d]">
+                  {statusFilter === "ALL" ? "Todos los estados" : statusFilter}
+                </span>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ALL">Todos los estados</SelectItem>

@@ -37,6 +37,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { OVERTIME_TYPES } from "@/lib/rates";
 import type { DashboardResponse } from "@/types/dashboard";
 import { EmployeesTab } from "./EmployeesTab";
+import { NotificationsModal } from "./NotificationsModal";
 import { OverviewTab } from "./OverviewTab";
 import { OvertimeTab } from "./OvertimeTab";
 import { PayrollTab } from "./PayrollTab";
@@ -61,6 +62,7 @@ export function EntotapDashboard() {
   const [periodLabel, setPeriodLabel] = useState<"Mensual" | "Quincenal" | "Semanal">("Mensual");
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState("");
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   // Quick Overtime Modal
   const [extraModalOpen, setExtraModalOpen] = useState(false);
@@ -179,7 +181,16 @@ export function EntotapDashboard() {
     );
   };
 
-  const pendingCount = data?.kpis?.pendingOvertimeCount ?? 0;
+  const unreadNotificationsCount = data?.unreadNotificationsCount ?? 0;
+
+  const handleMarkAllNotificationsRead = async () => {
+    await fetch("/api/notifications/read", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    await fetchDashboard();
+  };
 
   return (
     <div className="min-h-screen bg-[#eaeff7] px-2.5 py-3 sm:px-5 sm:py-5 lg:px-8 lg:py-6">
@@ -249,13 +260,15 @@ export function EntotapDashboard() {
 
               <button
                 type="button"
-                onClick={() => setActiveTab("overtime")}
-                title={`${pendingCount} horas extras pendientes`}
+                onClick={() => setNotificationsOpen(true)}
+                title="Notificaciones y trazabilidad de eventos"
                 className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#edf2fa] bg-white text-[#5f6e8c] transition hover:border-[#dce7fb] hover:bg-[#f4f8ff] hover:text-[#3b71f6]"
               >
                 <Bell className="h-4 w-4" />
-                {pendingCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-[#3b71f6] ring-2 ring-white" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#3b71f6] px-1 font-mono text-[10px] font-bold text-white ring-2 ring-white">
+                    {unreadNotificationsCount > 99 ? "99+" : unreadNotificationsCount}
+                  </span>
                 )}
               </button>
 
@@ -527,6 +540,15 @@ export function EntotapDashboard() {
           ) : null}
         </main>
       </div>
+
+      {/* MODAL NOTIFICACIONES Y TRAZABILIDAD */}
+      <NotificationsModal
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        logs={data?.activityLogs ?? []}
+        unreadCount={unreadNotificationsCount}
+        onMarkAllRead={handleMarkAllNotificationsRead}
+      />
 
       {/* DIALOG GLOBAL REGISTRAR HORAS EXTRAS */}
       <Dialog open={extraModalOpen} onOpenChange={setExtraModalOpen}>

@@ -107,6 +107,18 @@ export interface WebhookEventItem {
   createdAt: string;
 }
 
+export interface ActivityLogItem {
+  id: number;
+  category: string;
+  action: string;
+  title: string;
+  description: string;
+  source: string;
+  entityId: string;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface DashboardKpis {
   activeEmployees: number;
   totalHorasTurnos: number;
@@ -148,5 +160,7 @@ export interface DashboardResponse {
   overtime: OvertimeItem[];
   payroll: PayrollItem[];
   webhookEvents: WebhookEventItem[];
+  activityLogs: ActivityLogItem[];
+  unreadNotificationsCount: number;
   kpis: DashboardKpis | null;
 }
