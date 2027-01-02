@@ -43,6 +43,7 @@ import type {
   PayrollItem,
   SettingsData,
 } from "@/types/dashboard";
+import { PayrollReceiptModal } from "./PayrollReceiptModal";
 
 interface PayrollTabProps {
   payroll: PayrollItem[];
@@ -450,104 +451,12 @@ export function PayrollTab({
         </DialogContent>
       </Dialog>
 
-      {/* DIALOG RECIBO IMPRIMIBLE (REEMPLAZA RELACION PAGO) */}
-      <Dialog open={Boolean(receiptItem)} onOpenChange={(o) => !o && setReceiptItem(null)}>
-        <DialogContent className="sm:max-w-md">
-          {receiptItem && (
-            <div className="space-y-4">
-              <div className="border-b border-slate-200 pb-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-orange-600">
-                  {settings.companyName} · Entotap@gmail.com
-                </div>
-                <h3 className="text-lg font-extrabold text-slate-950">
-                  Recibo de Pago Semanal ({receiptItem.semanaLabel})
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Fecha de emisión: {receiptItem.fechaPago}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-3 text-xs">
-                <div>
-                  <span className="text-slate-500">Técnico:</span>
-                  <div className="font-bold text-slate-900">{receiptItem.empleadoNombre}</div>
-                </div>
-                <div>
-                  <span className="text-slate-500">Cargo / C.I.:</span>
-                  <div className="font-semibold text-slate-800">
-                    {receiptItem.empleadoCargo} {receiptItem.empleadoCedula && `· ${receiptItem.empleadoCedula}`}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-1.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Salario Semanal Base</span>
-                  <span className="font-mono font-semibold">
-                    {formatUsd(receiptItem.salarioBaseUsd)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Sobretiempo / Extendido</span>
-                  <span className="font-mono font-semibold">
-                    {formatUsd(receiptItem.sobretiempoUsd)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Feriados / Sáb-Dom</span>
-                  <span className="font-mono font-semibold">
-                    {formatUsd(receiptItem.feriadosUsd)}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Combustible y Refrigerio</span>
-                  <span className="font-mono font-semibold">
-                    {formatUsd(receiptItem.combustibleRefrigerioUsd)}
-                  </span>
-                </div>
-                {(receiptItem.deduccionCajaUsd > 0 || receiptItem.adelantoDeudaUsd > 0) && (
-                  <div className="flex justify-between text-red-600">
-                    <span>Deducciones / Abono Deuda</span>
-                    <span className="font-mono font-semibold">
-                      -{formatUsd(receiptItem.deduccionCajaUsd + receiptItem.adelantoDeudaUsd)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-bold text-slate-950">
-                  <span>TOTAL USD</span>
-                  <span className="font-mono">{formatUsd(receiptItem.totalUsd)}</span>
-                </div>
-                <div className="flex justify-between text-xs text-slate-500">
-                  <span>Tasa BCV aplicada</span>
-                  <span className="font-mono">Bs. {receiptItem.tasaBcv}</span>
-                </div>
-                <div className="flex justify-between rounded-lg bg-slate-900 px-3 py-2 text-sm font-bold text-white">
-                  <span>TOTAL A PAGAR BS</span>
-                  <span className="font-mono">{formatBs(receiptItem.totalBs)}</span>
-                </div>
-              </div>
-
-              {receiptItem.notas && (
-                <p className="text-xs text-slate-500">Notas: {receiptItem.notas}</p>
-              )}
-
-              <div className="border-t border-dashed border-slate-300 pt-6 text-center text-xs text-slate-500">
-                Recibí conforme — Firma del Técnico
-              </div>
-
-              <DialogFooter className="print:hidden">
-                <Button variant="outline" onClick={() => setReceiptItem(null)}>
-                  Cerrar
-                </Button>
-                <Button onClick={() => window.print()}>
-                  <Printer className="h-4 w-4" />
-                  Imprimir Recibo
-                </Button>
-              </DialogFooter>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* VISOR Y RECIBO FORMAL IMPRIMIBLE / PDF */}
+      <PayrollReceiptModal
+        receipt={receiptItem}
+        settings={settings}
+        onClose={() => setReceiptItem(null)}
+      />
     </>
   );
 }
